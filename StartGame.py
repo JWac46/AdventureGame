@@ -2,6 +2,7 @@ import numpy as np
 import pygame as game
 import pytmx
 
+from scripts.Enemy import Enemy
 from scripts.TileSet import Tileset
 from scripts.Player import Player
 from scripts.Camera import Camera
@@ -16,10 +17,17 @@ SCREEN_HEIGHT = ROWS * TILE_SIZE
 screen = game.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
 clock = game.time.Clock()
 
-tiled_map = pytmx.load_pygame("assets/Adventure Game Map.tmx", pixelalpha=True)
+tiled_map = pytmx.load_pygame("assets/Adventure Game Map.tmx")
 
 #overWorld_tileset = Tileset("assets/TILESET_V1.png", TILE_SIZE, TILE_SIZE)
 
+collision_rects = []
+if "Collisions" in tiled_map.layernames:
+    for obj in tiled_map.get_layer_by_name("Collisions"):
+        wall_rect = game.Rect(obj.x, obj.y, obj.width, obj.height)
+        collision_rects.append(wall_rect)
+
+print ("Collision Rects:", collision_rects)
 def create_tilemap():
     tilemap = np.zeros((ROWS, COLS), dtype=int)
     for row in range(ROWS):
@@ -38,6 +46,7 @@ TEXTURE_MAPPING = {
 # Create entities once before the loop
 fixed_tilemap = create_tilemap()
 player = Player("Player", (SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
+enemy = Enemy((SCREEN_WIDTH // 2 , SCREEN_HEIGHT // 2))
 camera = Camera(SCREEN_WIDTH, SCREEN_HEIGHT)
 
 running = True
@@ -48,7 +57,7 @@ while running:
 
     # 1. Handle Input & Update Player First
     pressed_keys = game.key.get_pressed()      
-    player.move(dx=4, dy=4, pressed_keys=pressed_keys) 
+    player.move(dx=4, dy=4, pressed_keys=pressed_keys,collision_rects=collision_rects) 
 
     # 2. Update Camera to follow the player
     camera.update(player, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -67,6 +76,9 @@ while running:
 
     # 5. Draw Player (Player class handles its own camera offset)
     player.draw(screen, camera)
+    enemy.draw(screen, camera)
+    
+    
 
     game.display.flip()
     clock.tick(60)

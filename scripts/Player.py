@@ -22,16 +22,30 @@ class Player:
         # camera.apply(self.rect) handles rectangles perfectly!
         surface.blit(self.image, camera.apply(self.rect))
          
-    def move(self, dx, dy, pressed_keys):
-        # Update raw position and sync the rect
-        if pressed_keys[input_mapping['up']]:
-            self.position[1] -= dy
-        if pressed_keys[input_mapping['down']]:
-            self.position[1] += dy
-        if pressed_keys[input_mapping['left']]:
-            self.position[0] -= dx
-        if pressed_keys[input_mapping['right']]:
-            self.position[0] += dx
+    def move(self, dx, dy, pressed_keys, collision_rects):
+        move_x = (
+            pressed_keys[input_mapping['right']] * dx
+            - pressed_keys[input_mapping['left']] * dx
+        )
+        move_y = (
+            pressed_keys[input_mapping['down']] * dy
+            - pressed_keys[input_mapping['up']] * dy
+        )
 
-        # Keep the rect updated so the camera and collisions know where the player is
-        self.rect.topleft = (self.position[0], self.position[1])
+        self.rect.x += move_x
+        for wall in collision_rects:
+            if self.rect.colliderect(wall):
+                if move_x > 0:
+                    self.rect.right = wall.left
+                elif move_x < 0:
+                    self.rect.left = wall.right
+
+        self.rect.y += move_y
+        for wall in collision_rects:
+            if self.rect.colliderect(wall):
+                if move_y > 0:
+                    self.rect.bottom = wall.top
+                elif move_y < 0:
+                    self.rect.top = wall.bottom
+
+        self.position[:] = self.rect.topleft
